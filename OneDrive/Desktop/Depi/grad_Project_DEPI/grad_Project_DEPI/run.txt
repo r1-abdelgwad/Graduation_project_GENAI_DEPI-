@@ -1,0 +1,498 @@
+================================================================================
+                    GRAD PROJECT DEPI - RUN GUIDE
+        FastAPI LLM SQL Query Application with Ollama & Text-to-Speech
+================================================================================
+
+This guide provides step-by-step instructions to run the project locally or 
+using Docker. Choose the method that works best for your setup.
+
+================================================================================
+                         TABLE OF CONTENTS
+================================================================================
+
+1. PROJECT OVERVIEW
+2. PREREQUISITES
+3. LOCAL SETUP (Recommended for development)
+4. DOCKER SETUP (Recommended for production/deployment)
+5. API TESTING
+6. TROUBLESHOOTING
+7. PROJECT STRUCTURE
+
+================================================================================
+                       1. PROJECT OVERVIEW
+================================================================================
+
+This is a FastAPI-based application that:
+  - Converts natural language questions to SQL queries using Ollama LLM
+  - Executes queries against SQL Server database
+  - Provides human-friendly responses in both English and Arabic
+  - Generates audio responses using Google Text-to-Speech (gTTS)
+  - Maintains conversation history for context-aware responses
+
+Key Technologies:
+  - FastAPI: Modern Python web framework
+  - Ollama: Local LLM (Large Language Model) running llama3
+  - LangChain: Framework for working with language models
+  - SQLAlchemy: SQL toolkit and ORM
+  - pyodbc: ODBC database connectivity
+  - gTTS: Google Text-to-Speech for audio generation
+  - Docker: Containerization for easy deployment
+
+================================================================================
+                      2. PREREQUISITES
+================================================================================
+
+SYSTEM REQUIREMENTS:
+  - Linux, macOS, or Windows with WSL2
+  - 4GB+ RAM (8GB recommended)
+  - 10GB+ disk space
+  - Python 3.12+ (for local setup)
+  - Docker & Docker Compose (for Docker setup)
+
+REQUIRED SOFTWARE TO INSTALL:
+
+Option A: LOCAL SETUP
+  1. Python 3.12+
+     Download from: https://www.python.org/downloads/
+  
+  2. Ollama (for LLM)
+     Download from: https://ollama.ai
+     After install, verify: ollama --version
+  
+  3. SQL Server (or compatible database)
+     - Make sure you have access to SQL Server instance
+     - Default connection string in code points to: @SHERIF/atliq_tshirts_SQLServer
+  
+  4. ODBC Driver 17 for SQL Server
+     Linux: apt-get install odbc-mssql-server
+     macOS: brew tap microsoft/mssql-release https://github.com/Microsoft/homebrew-mssql-release
+            brew install mssql-tools
+     Windows: Download from Microsoft website
+
+Option B: DOCKER SETUP
+  1. Docker Desktop
+     Download from: https://www.docker.com/products/docker-desktop
+     After install, verify: docker --version
+  
+  2. Docker Compose (included with Docker Desktop)
+     Verify: docker compose --version
+
+================================================================================
+                  3. LOCAL SETUP (Development)
+================================================================================
+
+STEP 1: Clone/Navigate to Project Directory
+──────────────────────────────────────────────
+  cd "/home/basant/Desktop/AI Apps/grad_Project_DEPI"
+
+STEP 2: Create Virtual Environment
+────────────────────────────────────
+  Why? Virtual environments isolate project dependencies from your system.
+  
+  Create:
+    python3 -m venv ai_env
+  
+  Activate (Linux/macOS):
+    source ai_env/bin/activate
+  
+  Activate (Windows):
+    ai_env\Scripts\activate
+  
+  You should see (ai_env) prefix in your terminal.
+
+STEP 3: Install Dependencies
+──────────────────────────────
+  Why? These are required Python packages for the project.
+  
+  Command:
+    pip install -r requirements.txt
+  
+  Expected packages to install:
+    - fastapi, uvicorn (web framework & server)
+    - pydantic (data validation)
+    - langchain, langchain-community (LLM framework)
+    - sqlalchemy, pyodbc (database)
+    - gtts (text-to-speech)
+  
+  Installation time: ~2-5 minutes depending on internet speed
+  Look for "Successfully installed" message at the end.
+
+STEP 4: Ensure Ollama is Running
+──────────────────────────────────
+  Why? The application requires Ollama LLM service running.
+  
+  Open a new terminal and run:
+    ollama serve
+  
+  You should see:
+    "Listening on 127.0.0.1:11434"
+  
+  Pull the required model (in a new terminal):
+    ollama pull llama3
+  
+  This downloads the llama3 model (~4.7GB). Wait until complete.
+
+STEP 5: Configure Database Connection (Optional - if needed)
+─────────────────────────────────────────────────────────────
+  Why? Database connection string might need adjustment for your setup.
+  
+  Edit main.py and locate:
+    connection_string = (
+        "mssql+pyodbc://@SHERIF/atliq_tshirts_SQLServer"
+        "?trusted_connection=yes&driver=ODBC+Driver+17+for+SQL+Server"
+    )
+  
+  Modify if needed:
+    - Replace "@SHERIF" with your server name
+    - Replace "atliq_tshirts_SQLServer" with your database name
+    - Update driver path if different
+
+STEP 6: Run the Application
+─────────────────────────────
+  Why? This starts the FastAPI development server.
+  
+  Command:
+    uvicorn main:app --reload --host 0.0.0.0 --port 8000
+  
+  Expected output:
+    INFO:     Started server process [PID]
+    INFO:     Waiting for application startup.
+    INFO:     Application startup complete.
+    INFO:     Uvicorn running on http://0.0.0.0:8000
+  
+  Flags explanation:
+    --reload        : Auto-restart on code changes (development only)
+    --host 0.0.0.0  : Listen on all network interfaces
+    --port 8000     : Use port 8000 (change if already in use)
+
+STEP 7: Test the API
+──────────────────────
+  See section 5 "API TESTING" below for test commands.
+
+STEP 8: Deactivate Virtual Environment (when done)
+────────────────────────────────────────────────────
+  Command:
+    deactivate
+  
+  The (ai_env) prefix will disappear from your terminal.
+
+================================================================================
+                  4. DOCKER SETUP (Production/Easy Deploy)
+================================================================================
+
+ADVANTAGES of Docker:
+  - No dependency installation needed (all in container)
+  - Consistent environment across machines
+  - Easy to deploy to servers/cloud
+  - Isolated from system Python
+
+STEP 1: Verify Docker is Running
+──────────────────────────────────
+  Command:
+    docker ps
+  
+  If Docker Desktop GUI is running, this will show containers list (may be empty).
+  If you get "Cannot connect to Docker daemon", start Docker Desktop.
+
+STEP 2: Build and Run Container
+─────────────────────────────────
+  Why? This builds the Docker image and starts the container.
+  
+  Command:
+    cd "/home/basant/Desktop/AI Apps/grad_Project_DEPI"
+    docker compose up --build
+  
+  This will:
+    1. Build image from Dockerfile (downloads python, installs packages)
+    2. Start the container
+    3. Run uvicorn server inside container
+  
+  Expected output:
+    [+] Building ...
+    [+] Running 1/1 ...
+    ✔ Container grad-project-api  Started
+    INFO:     Uvicorn running on http://0.0.0.0:8000
+  
+  Build time: ~3-5 minutes (first time, includes all dependencies)
+
+STEP 3: Verify Container is Running
+─────────────────────────────────────
+  In another terminal, verify the service:
+    docker ps
+  
+  You should see: grad-project-api container with status "Up"
+
+STEP 4: Access the API
+───────────────────────
+  The API is now accessible at: http://localhost:8000
+  See section 5 "API TESTING" for test commands.
+
+STEP 5: View Container Logs (for debugging)
+──────────────────────────────────────────────
+  Command:
+    docker compose logs -f api
+  
+  This shows real-time logs from the running container.
+  Press Ctrl+C to stop viewing logs.
+
+STEP 6: Stop the Container
+────────────────────────────
+  Command:
+    docker compose stop
+  
+  Or completely remove:
+    docker compose down
+  
+  To restart later:
+    docker compose up -d
+
+STEP 7: Run in Background (Detached Mode)
+───────────────────────────────────────────
+  Instead of Step 2, use:
+    docker compose up -d --build
+  
+  This starts the container in background and returns immediately.
+  Check status anytime with: docker compose ps
+
+================================================================================
+                        5. API TESTING
+================================================================================
+
+The API is now running. Test it using curl or any HTTP client.
+
+TEST 1: Health Check (Simple)
+──────────────────────────────
+  What it does: Verifies the server is responding
+  
+  Command:
+    curl http://localhost:8000/
+  
+  Expected response:
+    {"status":"API Running"}
+
+TEST 2: Interactive API Documentation
+───────────────────────────────────────
+  What it does: Browser-based interface to test endpoints
+  
+  Open in browser:
+    http://localhost:8000/docs
+  
+  You can:
+    - See all available endpoints
+    - Try endpoints with interactive forms
+    - View request/response examples
+
+TEST 3: Chat Endpoint (Main Functionality)
+────────────────────────────────────────────
+  What it does: Send a question, get AI response with SQL query and audio
+  
+  Command (English):
+    curl -X POST http://localhost:8000/chat \
+      -H "Content-Type: application/json" \
+      -d '{"message": "Show me black t-shirts"}'
+  
+  Command (Arabic):
+    curl -X POST http://localhost:8000/chat \
+      -H "Content-Type: application/json" \
+      -d '{"message": "عايز تيشيرت أسود"}'
+  
+  Expected response:
+    {
+      "reply": "Human-friendly response text",
+      "audio": "/audio/reply_uuid.mp3",
+      "sql": "SELECT ... query executed",
+      "rows": [[data from database]]
+    }
+
+TEST 4: Download Generated Audio
+──────────────────────────────────
+  After getting audio filename from chat response:
+  
+  Command:
+    curl http://localhost:8000/audio/reply_uuid.mp3 --output response.mp3
+  
+  This saves the audio file to your current directory.
+
+TEST 5: Using Python (Alternative to curl)
+──────────────────────────────────────────────
+  Create test_api.py:
+
+    import requests
+    import json
+    
+    url = "http://localhost:8000/chat"
+    payload = {"message": "How many Puma shirts do we have?"}
+    
+    response = requests.post(url, json=payload)
+    data = response.json()
+    
+    print(f"Reply: {data['reply']}")
+    print(f"SQL: {data['sql']}")
+    print(f"Rows: {data['rows']}")
+  
+  Run:
+    python test_api.py
+
+================================================================================
+                      6. TROUBLESHOOTING
+================================================================================
+
+ISSUE: "Port 8000 already in use"
+──────────────────────────────────
+  Solution A - Kill process on port 8000:
+    lsof -ti:8000 | xargs kill -9
+  
+  Solution B - Use different port:
+    uvicorn main:app --port 8001
+  
+  For Docker:
+    Change docker-compose.yml:
+      ports:
+        - "8001:8000"  # Changed from 8000:8000
+
+ISSUE: "ODBC Driver 17 not found" (Local setup)
+─────────────────────────────────────────────────
+  Symptom: pyodbc.Error: Can't open lib 'ODBC Driver 17'
+  
+  Solution:
+    Linux:   sudo apt install odbc-mssql-server
+    macOS:   brew install mssql-tools
+    Windows: Download from Microsoft
+    
+  Then edit connection_string in main.py if using different driver.
+
+ISSUE: "Ollama connection failed" (Local setup)
+────────────────────────────────────────────────
+  Symptom: Connection refused or timeout
+  
+  Solution:
+    1. Verify Ollama is running:
+         ollama serve
+    
+    2. Check model is available:
+         ollama list
+    
+    3. If not available, pull it:
+         ollama pull llama3
+
+ISSUE: Database connection fails
+──────────────────────────────────
+  Symptom: "Can't open data source" or connection timeout
+  
+  Solutions:
+    1. Verify database server is running
+    2. Check connection string in main.py:
+         - Server name correct?
+         - Database name correct?
+         - Credentials valid?
+    3. For Docker, ensure database is accessible from container:
+         - Use host.docker.internal instead of localhost (Windows)
+         - Use different IP for Linux/macOS
+
+ISSUE: "Module not found" error
+─────────────────────────────────
+  Symptom: ModuleNotFoundError: No module named 'fastapi'
+  
+  Solution:
+    1. Verify virtual environment is activated (should see (ai_env) prefix)
+    2. Reinstall requirements:
+         pip install -r requirements.txt
+
+ISSUE: Docker container won't start
+─────────────────────────────────────
+  Symptom: Container status "Exited" or "Unhealthy"
+  
+  Solution:
+    1. View logs:
+         docker compose logs api
+    
+    2. Check for errors (usually at end of output)
+    
+    3. Rebuild and try again:
+         docker compose down
+         docker compose up --build
+
+================================================================================
+                      7. PROJECT STRUCTURE
+================================================================================
+
+grad_Project_DEPI/
+├── main.py                    # Main FastAPI application
+├── requirements.txt           # Python dependencies
+├── Dockerfile                 # Docker image configuration
+├── docker-compose.yml         # Docker Compose service definition
+├── .gitignore                 # Git ignore rules
+├── .env.example              # Environment variables template
+├── README.md                 # Project documentation
+├── SQLBD_LLM_Project.ipynb   # Jupyter notebook (development/exploration)
+├── SQLQuery1.sql             # SQL query reference
+└── run.txt                   # This file
+
+KEY FILES EXPLANATION:
+
+main.py - THE CORE APPLICATION
+  Contains:
+    - FastAPI app initialization
+    - CORS middleware setup
+    - Lazy-loaded database connection
+    - Conversation memory (in-memory history)
+    - Ollama LLM integration
+    - SQL generation chain
+    - Human-friendly response chain
+    - Text-to-speech generation
+    - API endpoints (/chat, /audio, /)
+
+Dockerfile - CONTAINERIZATION
+  - Based on Python 3.12-slim
+  - Installs system dependencies (gcc)
+  - Copies requirements.txt and installs packages
+  - Copies application code
+  - Exposes port 8000
+  - Runs uvicorn server
+
+docker-compose.yml - ORCHESTRATION
+  - Defines the 'api' service
+  - Maps port 8000 to host
+  - Sets environment variables
+  - Configures volumes for hot-reload
+  - Defines healthcheck
+
+requirements.txt - DEPENDENCIES
+  Lists all Python packages needed (see STEP 3 for details)
+
+================================================================================
+                         QUICK START SUMMARY
+================================================================================
+
+LOCAL (Quick Development):
+  1. source ai_env/bin/activate
+  2. pip install -r requirements.txt
+  3. ollama serve (in separate terminal)
+  4. uvicorn main:app --reload
+  5. Test at http://localhost:8000/docs
+
+DOCKER (Quick Production):
+  1. docker compose up --build
+  2. Test at http://localhost:8000/docs
+  3. docker compose down (when done)
+
+================================================================================
+                         SUPPORT & NEXT STEPS
+================================================================================
+
+If you encounter issues:
+  1. Check section 6 "TROUBLESHOOTING" above
+  2. View logs (docker compose logs api) for Docker
+  3. Verify all prerequisites are installed
+  4. Check GitHub repo: https://github.com/BasantMohammed25/grad_Project_DEPI
+
+Next Steps After Running Successfully:
+  - Customize prompts in main.py (sql_prompt, explanation_prompt)
+  - Add more API endpoints
+  - Deploy to cloud (AWS, Azure, GCP)
+  - Add authentication
+  - Set up CI/CD pipeline with GitHub Actions
+
+================================================================================
+                            END OF GUIDE
+================================================================================

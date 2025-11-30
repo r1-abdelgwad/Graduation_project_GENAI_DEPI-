@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: grad-project-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_SERVER=localhost
+      - DB_PORT=1433
+      - DB_USER=SA
+      - DB_PASS=YourStrong!Passw0rd
+      - DB_NAME=atliq_tshirts_SQLServer
+      - OLLAMA_BASE_URL=http://localhost:11434
+    volumes:
+      - ./:/app
+      - /app/__pycache__
+    network_mode: host
+    depends_on:
+      - mssql
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  nexon:
+    build:
+      context: external/Nexon/frontend
+      dockerfile: Dockerfile
+    container_name: grad-project-nexon
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=production
+      # For Docker network, use service name 'api'. For localhost access, use 'http://localhost:8000'
+      - VITE_API_URL=http://api:8000
+    networks:
+      - grad-network
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: grad-project-mssql
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong!Passw0rd
+    ports:
+      - "1433:1433"
+    networks:
+      - grad-network
+    restart: unless-stopped
+
+networks:
+  grad-network:
+    driver: bridge
